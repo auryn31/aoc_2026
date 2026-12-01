@@ -1,0 +1,12 @@
+#!/bin/sh
+# usage: ./haskell 1   (or day1) -> creates dayN from template if missing, runs its tests + real input
+n=${1#day}
+d=day$n
+if [ ! -d "$d" ]; then
+  mkdir "$d"
+  sed "s/DayN/Day$n/g; s/dayN/$d/g" template/Day.hs > "$d/Day$n.hs"
+  sed "s/DayN/Day$n/g; s/dayN/$d/g" template/Test.hs > "$d/Test.hs"
+  echo "created $d (put puzzle input in $d/input.txt)"
+  touch "$d/input.txt"
+fi
+exec runghc -i"$d" "$d/Test.hs"
