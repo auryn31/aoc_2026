@@ -56,12 +56,12 @@ reorder order currPos currMap currIdx = if Map.size currMap  == 0
         | otherwise -> reorder order currPos (Map.delete nextPos currMap) ((-) currIdx 1)
 
 part2 :: String -> Int
--- part2 s = trace (show $ buildMap (parse s) Map.empty) (5)
 part2 s = calcPart1 ordered 'r' 0
   where
-    counts  = buildMap (parse s) Map.empty
+    counts  = buildMap (parse s) 
     ordered = reverse (reorder [] 'r' counts 6)
 
-buildMap :: [Char] -> Map.Map Char Int-> Map.Map Char Int
-buildMap [] m = m
-buildMap (a : rest) m = buildMap rest $ Map.insertWith (+) a 1 m
+buildMap :: [Char] -> Map.Map Char Int
+-- buildMap [] m = m
+-- buildMap (a : rest) m = buildMap rest $ Map.insertWith (+) a 1 m
+buildMap = Map.fromListWith (+) . map (\c -> (c,1))

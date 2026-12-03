@@ -9,4 +9,4 @@ if [ ! -d "$d" ]; then
   echo "created $d (put puzzle input in $d/input.txt)"
   touch "$d/input.txt"
 fi
-exec runghc -i"$d" "$d/Test.hs"
+time runghc -i"$d" "$d/Test.hs"
