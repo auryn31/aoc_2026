@@ -10,7 +10,7 @@ part1 :: String -> Int
 part1 s = calcSqares dim pos dim matrix 0 where
   -- (dim, matrix ) = trace (show $ parse s) parse s
   (dim, matrix ) = parse s
-  pos = Map.size matrix
+  pos = dim * dim
 
 part2 :: String -> Int
 part2 s = 3
@@ -41,9 +41,10 @@ isTree pos matrix = case Map.lookup pos matrix of
 calcSqares :: Int -> Int -> Int -> Map.Map Int Char -> Int -> Int
 calcSqares 1 _ _ _ squares = squares
 -- calcSqares dimension 0 matrix squares = calcSqares (dimension - 1) (Map.size matrix) matrix squares
-calcSqares dimension position initDimension matrix squares = if position >= 0
-  then calcSqares dimension (position - 1) initDimension matrix (squares + (isSquare initDimension dimension position matrix))
-  else calcSqares (dimension - 1) (Map.size matrix) initDimension matrix squares
+calcSqares dimension position initDimension matrix squares
+  | position >= 0 = if isTree position matrix then calcSqares dimension (position - 1) initDimension matrix (squares + (isSquare initDimension dimension position matrix)) else 
+  calcSqares dimension (position - 1) initDimension matrix squares
+  | otherwise = calcSqares (dimension - 1) (initDimension * initDimension) initDimension matrix squares
 -- calcSqares dimension position matrix squares = calcSqares newSqares dim pos matrix where
   -- clalc if match ->
   
@@ -60,4 +61,4 @@ buildMap :: [Char] -> Map.Map Int Char
 -- buildMap [] m = m
 -- buildMap (a : rest) m = buildMap rest $ Map.insertWith (+) a 1 m
 --Map.filter (\a -> a == '#') $ 
-buildMap s = Map.fromList $ zip [0..] s
+buildMap s = Map.filter (\a -> a == '#') $ Map.fromList $ zip [0..] s
