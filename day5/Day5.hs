@@ -12,7 +12,7 @@ part1 :: String -> Int
 part1 s = calcTimes3 (actionList s)
 
 part2 :: String -> Int
-part2 s = 3
+part2 s = sum . Map.keys $ addCombinations (actionList s) (Map.singleton 0 []) True
 
 sortAc (a1, b1) (a2, b2)
   | a1 < a2 = LT
@@ -22,6 +22,19 @@ sortAc (a1, b1) (a2, b2)
 calcTimes3 :: [Action] -> Int
 calcTimes3 l = sum . Set.toList . Set.fromList $ map applyList allLi where
   allLi = [[]] ++ [[x] | x <- l] ++ [[x, y] | x <- l, y <- l] ++ [[x, y, z] | x <- l, y <- l, z <- l]
+
+
+-- Expands the map of reachable value -> button sequence by one press per round,
+-- keeping the first (shortest) sequence found. The Bool says whether the last round added anything.
+addCombinations :: [Action] -> Map.Map Int [Action] -> Bool -> Map.Map Int [Action]
+addCombinations _ curr False = curr
+addCombinations acts curr True = addCombinations acts added changed where
+  new = Map.fromList [(apply v a, ps ++ [a]) | (v, ps) <- Map.toList curr, a <- acts]
+  -- drop all keys that are bigger than 9999
+  added = Map.union curr (Map.filterWithKey (\k _ -> k <= 9999) new)
+  changed = Map.size added /= Map.size curr
+
+
 
 
 -- foldl (+) 0 (trace (show [applyList [x,y,z] | x <- l, y <-l, z <- l]) [applyList [x,y,z] | x <- l, y <-l, z <- l])
