@@ -1,4 +1,4 @@
-module Day8 (part1, part2, parseInput) where
+module Day8 (part1, part2, parseInput, charAt) where
 
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, find)
@@ -13,13 +13,26 @@ part1 s = take len $ drop (start - 1) str
     -- str = trace (show $ extendToSize (start + len) 1 seed) (extendToSize (start + len) 1 seed)
     str = extendToSize (start + len) 1 seed
 
+-- part 2 doesn't build the string: it traces each letter back to the seed (see word-pass.html)
 part2 :: String -> String
-part2 s = take len $ drop (start - 1) str
+part2 s = password seed (start + 100000000000000) len
   where
-    (seed, startIn, len) = parseInput s
-    start = startIn + 100000000000000
-    -- str = trace (show $ extendToSize (start + len) 1 seed) (extendToSize (start + len) 1 seed)
-    str = extendToSize (start + len) 1 seed
+    (seed, start, len) = parseInput s
+
+password :: String -> Int -> Int -> String
+password seed start n = [charAt seed (start - 1 + j) | j <- [0 .. n - 1]]
+
+-- letter at 0-based index i. length after round n = m + n(n+1)/2.
+-- round n wrote index i as its k-th letter, copied (reversed) from index 2n - 2 - k.
+charAt :: String -> Int -> Char
+charAt seed i
+    | i < m = seed !! i
+    | otherwise = charAt seed (2 * n - 2 - (i - len (n - 1)))
+  where
+    m = length seed
+    len k = m + k * (k + 1) `div` 2
+    guess = floor (sqrt (2 * fromIntegral i :: Double))
+    n = until (\k -> len k > i) (+ 1) (max 1 (guess - m - 2))
 
 extendToSize size currIdx currStr
     | length currStr >= size = currStr
