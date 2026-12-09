@@ -1,0 +1,325 @@
+<title>Word Pass Explained</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow reading column, two live demos, tiles as the visual unit */
+:root {
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --fg: #1c2321;
+  --muted: #5c6663;
+  --line: #d9ddd8;
+  --old: #3f6f8f;      /* letters already there */
+  --old-bg: #e3edf3;
+  --src: #b8860b;      /* letters being copied */
+  --src-bg: #fbefc9;
+  --new: #2f7d5b;      /* letters just added */
+  --new-bg: #dcf0e5;
+  --accent: #2f7d5b;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131917; --surface: #1b2320; --fg: #e8ede9; --muted: #98a5a0; --line: #2d3834;
+    --old: #8fbbd8; --old-bg: #1f3040; --src: #e6bf5a; --src-bg: #3d3216;
+    --new: #6fcf9f; --new-bg: #1a3a2b; --accent: #6fcf9f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131917; --surface: #1b2320; --fg: #e8ede9; --muted: #98a5a0; --line: #2d3834;
+  --old: #8fbbd8; --old-bg: #1f3040; --src: #e6bf5a; --src-bg: #3d3216;
+  --new: #6fcf9f; --new-bg: #1a3a2b; --accent: #6fcf9f; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+main { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); }
+h2 { font-size: 1.6rem; }
+h3 { font-size: 1.15rem; margin-top: 8px; }
+p { margin: 0; max-width: 65ch; }
+section { display: flex; flex-direction: column; gap: 16px; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.eyebrow { font-family: var(--font-mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: .92em; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tiles { display: flex; flex-wrap: wrap; gap: 3px; }
+.t {
+  font-family: var(--font-mono); font-weight: 700; width: 26px; height: 30px; display: grid; place-items: center;
+  border-radius: 4px; background: var(--old-bg); color: var(--old); font-size: .95rem;
+}
+.t.src { background: var(--src-bg); color: var(--src); outline: 2px solid var(--src); outline-offset: -2px; }
+.t.new { background: var(--new-bg); color: var(--new); outline: 2px solid var(--new); outline-offset: -2px; }
+.t.hit { outline: 3px solid var(--fg); outline-offset: 1px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .85rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--old-bg); }
+.legend .s::before { background: var(--src-bg); outline: 2px solid var(--src); outline-offset: -2px; }
+.legend .n::before { background: var(--new-bg); outline: 2px solid var(--new); outline-offset: -2px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+label { font-size: .85rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+input[type="text"], input[type="number"] {
+  font-family: var(--font-mono); font-size: 1rem; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg); min-width: 0; width: 100%; max-width: 220px;
+}
+input[type="range"] { width: 100%; max-width: 360px; accent-color: var(--accent); }
+input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button {
+  font-family: var(--font-body); font-weight: 600; font-size: .9rem; padding: 8px 14px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.fact { border-left: 3px solid var(--accent); padding-left: 12px; }
+.fact b { font-family: var(--font-display); display: block; }
+.fact span { color: var(--muted); font-size: .92rem; }
+.formula { font-family: var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; white-space: pre; font-size: .9rem; line-height: 1.7; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+.answer { font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; color: var(--new); }
+.note { color: var(--muted); font-size: .9rem; }
+.hint { font-size: .85rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .t { transition: background .15s; } }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:14px">
+    <div class="eyebrow">Advent of Code · Day 8 · Word Pass</div>
+    <h1>How to read letter 100,000,000,001,243 of a string nobody built</h1>
+    <p class="lead">The puzzle grows a string so long it would never fit in memory. You only need 16 letters of it. Here is how to get them without growing anything.</p>
+  </header>
+
+  <section>
+    <h2>The game</h2>
+    <p>You start with a short word, the seed. Then you play rounds. In round <b>N</b> you do this:</p>
+    <div class="facts">
+      <div class="fact"><b>1. Look</b><span>Start at the Nth letter. Take N letters.</span></div>
+      <div class="fact"><b>2. Flip</b><span>Write those N letters backwards.</span></div>
+      <div class="fact"><b>3. Stick</b><span>Glue them onto the end of the word.</span></div>
+    </div>
+    <p>Round 1 copies 1 letter, round 2 copies 2, round 3 copies 3. The word gets a bit longer each round, and a bit longer than last time. After a million rounds it is about 500 billion letters long. After 14 million rounds it passes 100 trillion.</p>
+  </section>
+
+  <section>
+    <h2>Watch it grow</h2>
+    <p>Pick a seed and step through the rounds. The <b style="color:var(--src)">yellow</b> letters get copied. The <b style="color:var(--new)">green</b> letters are the flipped copy that just landed at the end.</p>
+    <div class="panel">
+      <div class="row">
+        <label for="seed1">Seed
+          <input id="seed1" type="text" value="abcde" maxlength="10" autocomplete="off" spellcheck="false">
+        </label>
+        <label for="step" style="flex:1;min-width:200px">Round: <span id="stepOut" class="mono">3</span>
+          <input id="step" type="range" min="1" max="11" value="3">
+        </label>
+      </div>
+      <div class="tiles" id="grow" aria-live="polite"></div>
+      <div class="legend"><span>already there</span><span class="s">being copied</span><span class="n">just added</span></div>
+      <p class="note" id="growNote"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why building the string fails</h2>
+    <p>The obvious solution grows the string round by round, then reads the letters. For part 2 the password starts at letter 100,000,000,001,243 and is 16 long, so the string must reach 100,000,000,001,259 letters. Here is what that costs.</p>
+    <div class="scroll">
+      <table>
+        <tbody>
+          <tr><th>Rounds needed</th><td>14,142,136 (the first N where 8 + N(N+1)/2 passes the target)</td></tr>
+          <tr><th>Final length</th><td>100,000,012,392,324 letters</td></tr>
+          <tr><th>Memory, as bytes</th><td>about 100 TB</td></tr>
+          <tr><th>Memory, as a Haskell String</th><td>about 2.4 PB, since each letter is a 24-byte list cell</td></tr>
+          <tr><th>Copy work</th><td>one step per letter, so about 10<sup>14</sup> steps</td></tr>
+          <tr><th>Length checks</th><td>the naive loop calls <code>length</code> every round: 14,142,136 rounds × about 5·10<sup>13</sup> letters ≈ 7·10<sup>20</sup> steps</td></tr>
+          <tr><th>Time at 10<sup>9</sup> steps/s</th><td>about 7·10<sup>11</sup> seconds, roughly 22,000 years</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Part 1 only needs 1,259 letters, which is why the naive version finishes there. Part 2 needs a string 10<sup>11</sup> times longer.</p>
+    <p class="note">The memory and time numbers are estimates. The round count and final length are exact.</p>
+  </section>
+
+  <section>
+    <h2>The one idea that fixes everything</h2>
+    <p><b>The old letters never change.</b> Every round only adds to the end. So the first 8 letters are the same in round 1 as in round 1,000,000.</p>
+    <p>That means a letter far out at the end was <i>copied from somewhere earlier</i>. And that earlier spot was probably copied from somewhere earlier still. Keep following the trail backwards and you always end up at the seed. You never need the letters in between.</p>
+  </section>
+
+  <section>
+    <h2>Finding the round that made a letter</h2>
+    <p>With a seed of <code>m</code> letters, the word has this many letters after round N:</p>
+    <div class="formula">length(N) = m + 1 + 2 + 3 + … + N
+          = m + N(N+1)/2</div>
+    <p>Say you want letter number <code>i</code>. The round that wrote it is the first N whose length is bigger than <code>i</code>. A square root gives you a good first guess, and you nudge it up until it fits. That is the whole search.</p>
+  </section>
+
+  <section>
+    <h2>Where did it come from?</h2>
+    <p>Round N wrote N letters. Say yours is the <code>k</code>th of them, counting from 0. Those letters are the N letters starting at spot N−1, flipped. Flipping means the first new letter is the last copied one:</p>
+    <div class="formula">source = (N − 1) + (N − 1 − k)
+       = 2N − 2 − k</div>
+    <p>The source is at most 2N − 2. The word is about N²/2 long, so the source is far smaller than the letter you started with. For a letter near 10¹⁴, N is about 14 million and the source is below 28 million. One hop took you from 100 trillion down to 28 million. The next hop lands near 7,500. A few more hops and you are inside the seed.</p>
+    <h3>What about the flip?</h3>
+    <p>The flip is the <code>N − 1 − k</code> part of the formula. A plain copy would take new letter <code>k</code> from <code>(N − 1) + k</code>. A flipped copy takes it from <code>(N − 1) + (N − 1 − k)</code>, so the first new letter comes from the last copied letter and the last new letter comes from the first. That simplifies to <code>2N − 2 − k</code>.</p>
+    <p>Example, round 3 on <code>abcdeacb</code>: the copied letters are <code>cde</code> (from position 3 of the string, 0-based index 2), written as <code>edc</code>.</p>
+    <div class="formula">k = 0  →  2·3 − 2 − 0 = 4  →  e
+k = 1  →  2·3 − 2 − 1 = 3  →  d
+k = 2  →  2·3 − 2 − 2 = 2  →  c</div>
+    <p>Flips do not pile up over many hops. Each hop is a plain lookup of what is in the string at the source position. That letter already sits there after its own round's flip. So every hop applies exactly one flip, for the round that wrote that letter, and you never track whether a letter is "flipped".</p>
+    <div class="formula">charAt i
+  | i is inside the seed = seed !! i
+  | otherwise            = charAt (2N − 2 − (i − length(N−1)))</div>
+  </section>
+
+  <section>
+    <h2>Try it</h2>
+    <p>Type a position (counting from 1, like the puzzle does) and watch the hops. Each row is one jump backwards. Try <code>100000000001243</code> with seed <code>mqgvswdt</code>, which is part 2 of the real input.</p>
+    <div class="panel">
+      <div class="row">
+        <label for="seed2">Seed
+          <input id="seed2" type="text" value="mqgvswdt" maxlength="12" autocomplete="off" spellcheck="false">
+        </label>
+        <label for="pos">Position (from 1)
+          <input id="pos" type="number" value="100000000001243" min="1" max="9000000000000000">
+        </label>
+        <button id="fill1" type="button">Part 1 start</button>
+        <button id="fill2" type="button">Part 2 start</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Hop</th><th>Position</th><th>Made in round</th><th>Spot in that round</th><th>Copied from</th></tr></thead>
+          <tbody id="hops"></tbody>
+        </table>
+      </div>
+      <div>Letter: <span class="answer" id="res"></span></div>
+      <div class="tiles" id="seedTiles"></div>
+      <p class="hint" id="traceNote"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>The whole password</h2>
+    <p>The password is 16 letters in a row. Run the trail for each position and join the results. That is 16 trails of a handful of hops each, and it finishes instantly.</p>
+    <div class="panel">
+      <div class="row">
+        <label for="pstart">Password start
+          <input id="pstart" type="number" value="1243" min="1">
+        </label>
+        <label for="plen">Length
+          <input id="plen" type="number" value="16" min="1" max="64">
+        </label>
+        <label style="flex-direction:row;align-items:center;gap:8px;color:var(--fg)">
+          <input id="plus" type="checkbox" style="width:auto"> add 100000000000000 (part 2)
+        </label>
+      </div>
+      <div>Seed <code>mqgvswdt</code> gives <span class="answer" id="pw"></span></div>
+      <p class="hint">For the real input, unchecked is the part 1 answer <code>wsqgsvgdwsvmtdws</code> and checked is the part 2 answer <code>qgmtddgvmtdwsqgm</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Why this works, in one line</h2>
+    <p>Building the string costs time proportional to its length. Following the trail costs time proportional to how many times you can shrink a number by taking roughly its square root, which is a few hops. The answer comes out the same because the old letters never move.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function clean(s) { return s.toLowerCase().replace(/[^a-z]/g, ''); }
+
+  // ---- demo 1: grow the string round by round ----
+  function rounds(seed, n) {
+    var s = seed, out = [];
+    for (var N = 1; N <= n; N++) {
+      var from = N - 1, to = from + N;
+      var copied = s.slice(from, to);
+      var flipped = copied.split('').reverse().join('');
+      out.push({ N: N, before: s, from: from, to: Math.min(to, s.length), added: flipped });
+      s += flipped;
+    }
+    return out;
+  }
+  function tile(ch, cls) { return '<span class="t ' + (cls || '') + '">' + ch + '</span>'; }
+  function renderGrow() {
+    var seed = clean($('seed1').value) || 'abcde';
+    var n = +$('step').value;
+    $('stepOut').textContent = n;
+    var r = rounds(seed, n)[n - 1], html = '';
+    for (var i = 0; i < r.before.length; i++) {
+      html += tile(r.before[i], i >= r.from && i < r.to ? 'src' : '');
+    }
+    for (var j = 0; j < r.added.length; j++) html += tile(r.added[j], 'new');
+    $('grow').innerHTML = html;
+    var total = r.before.length + r.added.length;
+    $('growNote').textContent = 'Round ' + n + ': copy ' + n + ' letter' + (n > 1 ? 's' : '') +
+      ' starting at letter ' + n + ', flip them, add to the end. The word is now ' + total + ' letters long.';
+  }
+  $('seed1').addEventListener('input', renderGrow);
+  $('step').addEventListener('input', renderGrow);
+
+  // ---- demo 2: follow the trail back to the seed ----
+  function trace(seed, i0) {
+    var m = seed.length, hops = [], i = i0;
+    function len(k) { return m + k * (k + 1) / 2; }
+    while (i >= m) {
+      var g = Math.floor(Math.sqrt(2 * i));
+      var n = Math.max(1, g - m - 2);
+      while (len(n) <= i) n++;
+      var off = i - len(n - 1);
+      var src = 2 * n - 2 - off;
+      hops.push({ i: i, n: n, off: off, src: src });
+      i = src;
+    }
+    return { hops: hops, idx: i, ch: seed[i] };
+  }
+  function fmt(x) { return x.toLocaleString('en-US'); }
+  function renderTrace() {
+    var seed = clean($('seed2').value);
+    var pos = Math.floor(+$('pos').value);
+    if (!seed || !(pos >= 1) || pos > 9e15) {
+      $('hops').innerHTML = ''; $('res').textContent = '';
+      $('seedTiles').innerHTML = '';
+      $('traceNote').textContent = 'Enter a seed of letters and a position of 1 or more.';
+      return;
+    }
+    var t = trace(seed, pos - 1), rows = '';
+    t.hops.forEach(function (h, k) {
+      rows += '<tr><td>' + (k + 1) + '</td><td>' + fmt(h.i + 1) + '</td><td>' + fmt(h.n) +
+        '</td><td>' + fmt(h.off + 1) + ' of ' + fmt(h.n) + '</td><td>' + fmt(h.src + 1) + '</td></tr>';
+    });
+    if (!t.hops.length) rows = '<tr><td colspan="5">Already inside the seed, no hops needed.</td></tr>';
+    $('hops').innerHTML = rows;
+    $('res').textContent = t.ch;
+    var tiles = '';
+    for (var i = 0; i < seed.length; i++) tiles += tile(seed[i], i === t.idx ? 'hit' : '');
+    $('seedTiles').innerHTML = tiles;
+    $('traceNote').textContent = t.hops.length + ' hop' + (t.hops.length === 1 ? '' : 's') +
+      ' to reach letter ' + (t.idx + 1) + ' of the seed (outlined). Positions are shown counting from 1.';
+  }
+  ['seed2', 'pos'].forEach(function (id) { $(id).addEventListener('input', renderTrace); });
+  $('fill1').addEventListener('click', function () { $('pos').value = 1243; renderTrace(); });
+  $('fill2').addEventListener('click', function () { $('pos').value = 100000000001243; renderTrace(); });
+
+  // ---- demo 3: whole password ----
+  function renderPw() {
+    var seed = 'mqgvswdt';
+    var start = Math.floor(+$('pstart').value) + ($('plus').checked ? 100000000000000 : 0);
+    var n = Math.min(64, Math.max(1, Math.floor(+$('plen').value) || 1));
+    var out = '';
+    if (start >= 1) for (var j = 0; j < n; j++) out += trace(seed, start - 1 + j).ch;
+    $('pw').textContent = out;
+  }
+  ['pstart', 'plen', 'plus'].forEach(function (id) { $(id).addEventListener('input', renderPw); });
+
+  renderGrow(); renderTrace(); renderPw();
+})();
+</script>
